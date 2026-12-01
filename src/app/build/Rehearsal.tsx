@@ -94,9 +94,9 @@ export function RehearsalDialog({ lineId, factory, op, onClose, onReport, onPiec
   const [error, setError] = useState('');
   const [planError, setPlanError] = useState('');
   const alive = useRef(true);
-  const spending = useRef(false);
+  const spending = useRef(''); // the call id of the rehearsal this dialog is waiting for
   // leaving build mode closes the dialog, and a rehearsal nobody can see or stop must not go on spending
-  useEffect(() => () => { alive.current = false; if (spending.current) void api().rehearsalStop(); }, []);
+  useEffect(() => () => { alive.current = false; if (spending.current) void api().rehearsalStop(spending.current); }, []);
 
   const request = (): RehearsalRequest => ({ lineId, input, mode, source: 'draft', maxCostUsd: mode === 'real' ? Number(ceiling) : undefined, approved: mode === 'real' });
   const ceilingOk = mode === 'simulation' || Number(ceiling) > 0;
@@ -114,12 +114,13 @@ export function RehearsalDialog({ lineId, factory, op, onClose, onReport, onPiec
   const start = async () => {
     setPhase('running'); setError(''); setProgress(null);
     const off = api().onRehearsal((p) => { if (alive.current) setProgress(p); });
-    spending.current = true;
+    const callId = crypto.randomUUID();
+    spending.current = callId;
     try {
-      const r = await api().rehearse(request());
+      const r = await api().rehearse({ ...request(), callId });
       if (!alive.current) return;
       setReport(r); setPhase('done'); onReport(r);
-    } catch (e) { if (alive.current) { setError(errText(e)); setPhase('setup'); } } finally { spending.current = false; off(); }
+    } catch (e) { if (alive.current) { setError(errText(e)); setPhase('setup'); } } finally { spending.current = ''; off(); }
   };
 
   const findings = report?.findings ?? [];
@@ -184,7 +185,7 @@ export function RehearsalDialog({ lineId, factory, op, onClose, onReport, onPiec
             </ul>
             {mode === 'real' && <p className="small muted">{money(progress?.costUsd ?? 0)} so far</p>}
             {(progress?.findings.length ?? 0) > 0 && <p className="small">{progress!.findings.length} finding{progress!.findings.length === 1 ? '' : 's'} so far.</p>}
-            <div className="actions"><button className="btn" onClick={() => void api().rehearsalStop()}>Stop</button></div>
+            <div className="actions"><button className="btn" onClick={() => void api().rehearsalStop(spending.current)}>Stop</button></div>
           </>
         )}
 
