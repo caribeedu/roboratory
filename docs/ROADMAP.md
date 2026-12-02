@@ -57,6 +57,7 @@ Besides the real ticket run (US$ 8.03), the only other real run is a two-machine
 5. A run that stops on a fire never reaches the PR review line's cleanup signal, so its worktree stays in `~/repos/<repo>` until removed by hand.
 6. During an incident, the line writes status updates as paste-ready drafts that you post yourself. It writes to the incident tool only at close-out, because the engine has no timer to follow the update cadence.
 7. The postmortem leaves some fields as TBD for you to fill in.
+8. A rehearsal copies the factory and the line's repository, not the folders in a machine's `dirs`: in a real rehearsal the machine reaches the real ones, and the dialog lists them before you confirm (D48).
 
 ## 6. Build mode: known gaps (D41)
 

@@ -1,5 +1,5 @@
 // The Ledger: every run, after the fact. Pick one to see its steps, what each cost and what you did.
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Ledger } from './Ledger';
 import { installBridge, LINE_ID, makeFactory, type FakeBridge } from '../../test/ui';
@@ -45,7 +45,7 @@ describe('The Ledger', () => {
     expect(within(list).getByText('v1.0.0')).toBeInTheDocument();
     expect(within(list).getByText('On fire')).toBeInTheDocument();
     expect(within(list).getAllByText('orders-api releases')).toHaveLength(2);
-    expect(onRun).toHaveBeenCalledWith('r1');
+    await waitFor(() => expect(onRun).toHaveBeenCalledWith('r1'));
   });
 
   it('narrows the list by status and by what you search for', async () => {

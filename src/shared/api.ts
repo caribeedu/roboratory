@@ -34,7 +34,7 @@ export interface RoboratoryApi {
   /** Rehearses a line on a copy; the progress comes through `onRehearsal`. The real mode needs `approved`. */
   rehearse(req: RehearsalRequest): Promise<RehearsalReport>;
   /** Stops the rehearsal that is running. */
-  rehearsalStop(): Promise<void>;
+  rehearsalStop(callId?: string): Promise<void>;
   onRehearsal(cb: (p: RehearsalProgress) => void): () => void;
   /** Lets a machine make the call it asked for, this once (D44). */
   allow(requestId: string): Promise<void>;

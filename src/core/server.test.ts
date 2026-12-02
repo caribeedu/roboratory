@@ -3,7 +3,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createDemoFactory } from './demo';
-import { until } from '../test/harness';
+import { buildFactory, line, quietFor, simMachine, until } from '../test/harness';
 import { liveLock, lockPath, readLock, socketDirIsOurs, socketPathFor, startServer } from './server';
 
 process.env.ROBORATORY_SIM_SPEED = '200';
@@ -98,6 +98,27 @@ describe('engine server', () => {
     expect(report.status).toBe('aborted');
     const again = await connect(srv.socket, srv.token);
     await again.call('stop');
+  });
+
+  it('lets only the connection that owns a rehearsal end it, not one whose call was refused', async () => {
+    // in the real mode a simulated machine stays as it is, so it takes as long as it is told and costs nothing
+    const { root } = buildFactory(line('  - { id: a, machine: a }'), { a: simMachine({ seconds: 600 }) });
+    const srv = await startServer(root, { version: '1.0.0' });
+    const owner = await connect(srv.socket, srv.token);
+    const other = await connect(srv.socket, srv.token);
+    const ask = { lineId: 's/l', input: {}, mode: 'real', approved: true, maxCostUsd: 1, source: 'disk' };
+    void owner.call('rehearse', ask).catch(() => undefined);
+    await expect(other.call('rehearse', ask)).rejects.toThrow(/already running/);
+    other.end();
+    await quietFor(300);
+    const third = await connect(srv.socket, srv.token);
+    await expect(third.call('rehearse', ask)).rejects.toThrow(/already running/);
+    // the owner leaving ends it
+    owner.end();
+    const reports = path.join(root, '.runs/rehearsals');
+    await until(() => fs.existsSync(reports) && fs.readdirSync(reports).some((d) => fs.existsSync(path.join(reports, d, 'report.json'))), 30_000);
+    expect(JSON.parse(fs.readFileSync(path.join(reports, fs.readdirSync(reports)[0], 'report.json'), 'utf8')).status).toBe('aborted');
+    await third.call('stop');
   });
 
   it('replaces a stale lock without touching the file the lock names', async () => {

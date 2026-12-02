@@ -105,14 +105,15 @@ describe('The rehearsal dialog', () => {
       const { user } = await open();
       (bridge.api.rehearse as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise((r) => { finish = r; }));
       await user.click(screen.getByRole('button', { name: 'Start (free)' }));
-      expect(bridge.api.rehearse).toHaveBeenCalledWith({ lineId: LINE_ID, input: {}, mode: 'simulation', source: 'draft', maxCostUsd: undefined, approved: false });
+      expect(bridge.api.rehearse).toHaveBeenCalledWith({ lineId: LINE_ID, input: {}, mode: 'simulation', source: 'draft', maxCostUsd: undefined, approved: false, callId: expect.any(String) });
 
       act(() => bridge.emit.rehearsal({ pieces: { '@intake': 'idle', build: 'busy', checks: 'idle' }, costUsd: 0, findings: [] }));
       const progress = within(screen.getByRole('list', { name: 'Progress' }));
       expect(progress.getByText('Build').closest('li')).toHaveTextContent('working');
       expect(progress.queryByText('Intake')).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Stop' }));
-      expect(bridge.api.rehearsalStop).toHaveBeenCalled();
+      // the stop names this call, so it cannot end a rehearsal someone else started
+      expect(bridge.api.rehearsalStop).toHaveBeenCalledWith(vi.mocked(bridge.api.rehearse).mock.calls[0][0].callId);
       await act(async () => { finish(report([], { status: 'aborted' })); });
       expect(await screen.findByText('The rehearsal was stopped.')).toBeInTheDocument();
     });
@@ -123,6 +124,7 @@ describe('The rehearsal dialog', () => {
       await user.click(screen.getByRole('button', { name: 'Start (free)' }));
       unmount();
       expect(bridge.api.rehearsalStop).toHaveBeenCalledTimes(1);
+      expect(bridge.api.rehearsalStop).toHaveBeenCalledWith(vi.mocked(bridge.api.rehearse).mock.calls[0][0].callId);
     });
 
     it('stops nothing when the dialog goes away before it started', async () => {
@@ -147,7 +149,7 @@ describe('The rehearsal dialog', () => {
       await user.click(screen.getByLabelText('Real with Haiku (spends money)'));
       await user.type(screen.getByLabelText('Release tag *'), 'v9');
       await user.click(screen.getByRole('button', { name: /Start \(spends/ }));
-      expect(bridge.api.rehearse).toHaveBeenCalledWith({ lineId: LINE_ID, input: { tag: 'v9' }, mode: 'real', source: 'draft', maxCostUsd: 1, approved: true });
+      expect(bridge.api.rehearse).toHaveBeenCalledWith({ lineId: LINE_ID, input: { tag: 'v9' }, mode: 'real', source: 'draft', maxCostUsd: 1, approved: true, callId: expect.any(String) });
       act(() => bridge.emit.rehearsal({ pieces: { build: 'busy' }, costUsd: 0.034, findings: [finding()] }));
       expect(screen.getByText('~US$ 0.03 so far')).toBeInTheDocument();
       expect(screen.getByText('1 finding so far.')).toBeInTheDocument();

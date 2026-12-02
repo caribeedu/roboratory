@@ -382,6 +382,8 @@ export type RehearsalMode = 'real' | 'simulation';
 
 /** What a caller asks of a rehearsal. `source` is where the factory comes from: the files on disk, or the build-mode draft. */
 export interface RehearsalRequest {
+  /** names this call, so whoever made it can stop it without stopping someone else's */
+  callId?: string;
   lineId: string;
   input: Record<string, string>;
   mode: RehearsalMode;

@@ -25,7 +25,7 @@ export class FactoryService {
   private toolWarnings: string[] = [];
   private session: BuildSession | null = null;
   /** the rehearsal that is running, and the engine it works on (permission calls from its agents find it there) */
-  private rehearsing: { stop: AbortController; engine?: Engine } | null = null;
+  private rehearsing: { stop: AbortController; callId?: string; engine?: Engine } | null = null;
   private mcpServers: Promise<string[] | null> | null = null;
 
   constructor(
@@ -189,7 +189,7 @@ export class FactoryService {
     if (missing.length) throw new Error(`Missing input: ${missing.join(', ')}`);
     const via = e.source; // set only while the call that came in is handled, so it is kept for the audit
     const stop = new AbortController();
-    this.rehearsing = { stop };
+    this.rehearsing = { stop, callId: req.callId };
     try {
       const copy = await prepareCopy(source, req.lineId);
       e.audit(line.sectorId, { verb: 'rehearse', actor: 'you', lineId: req.lineId, mode: req.mode, from: req.source, ...(via ? { source: via } : {}), ...(req.mode === 'real' ? { maxCostUsd: req.maxCostUsd } : {}) });
@@ -201,7 +201,7 @@ export class FactoryService {
   }
 
   /** Stops the rehearsal that is running. */
-  rehearsalStop() { this.rehearsing?.stop.abort(); }
+  rehearsalStop(callId?: string) { if (!callId || this.rehearsing?.callId === callId) this.rehearsing?.stop.abort(); }
 
   /** Lets a machine make the call it asked for, this once (D44). */
   halt(lineId: string) { this.need().e.halt(lineId); }

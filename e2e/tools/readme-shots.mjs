@@ -17,6 +17,13 @@ await wait(1500);
 await win.getByText('Open the demo factory').click();
 await wait(2500);
 
+// the demo's simulated machines are said to cost a little, so the Metrics tab has figures to show
+const demo = path.join(tmp, 'Demo Factory');
+let n = 0;
+const priced = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) priced(p); else if (e.name === 'machine.yaml') { const t = fs.readFileSync(p, 'utf8'); if (/^sim:/m.test(t) && !/^  cost:/m.test(t)) fs.writeFileSync(p, t.replace(/^sim:/m, () => 'sim:' + String.fromCharCode(10) + '  cost: ' + (0.03 + (n++ % 5) * 0.025).toFixed(3))); } } };
+priced(demo);
+await wait(1500);
+
 // the Floor, calm and busy: a release line with the live log folded and nothing burning
 await win.getByText('Live log').first().click().catch(() => {});
 await win.getByRole('button', { name: /Releases/ }).first().click();
@@ -33,6 +40,12 @@ await win.evaluate(() => window.roboratory.run('engineering/orders-api', { ticke
 await wait(9000);
 await win.screenshot({ path: path.join(out, 'line.png'), clip: { x: 60, y: 274, width: 1200, height: 200 } });
 console.log('wrote line.png');
+
+// two more tickets through the review gate, so the pieces have more than one run behind them
+await win.evaluate(() => window.roboratory.run('engineering/orders-api', { ticket: 'PROJ-813' }));
+await wait(14000);
+await win.evaluate(() => window.roboratory.release('engineering/orders-api', 'review', 1).catch(() => {}));
+await wait(9000);
 
 // the Metrics tab over the runs so far
 await win.keyboard.press('3');

@@ -2,7 +2,7 @@
 // starts, the draft as a source, one at a time, and a stop.
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildFactory, LINE, line, simMachine, until } from '../test/harness';
+import { buildFactory, LINE, line, quietFor, simMachine, until } from '../test/harness';
 import type { RehearsalProgress, RehearsalRequest } from '../shared/types';
 import { FactoryService } from './service';
 
@@ -87,6 +87,18 @@ describe('A rehearsal asked of the engine', () => {
     await until(() => svc.rehearsalRunning);
     svc.close();
     expect((await running).status).toBe('aborted');
+  });
+
+  it('is not ended by a stop that names another call', async () => {
+    const { svc } = open(line('  - { id: a, machine: a }'), { a: simMachine({ seconds: 600 }) });
+    const running = svc.rehearse(req({ mode: 'real', approved: true, maxCostUsd: 0.5, callId: 'mine' }));
+    await until(() => svc.rehearsalRunning);
+    svc.rehearsalStop('theirs');
+    await quietFor(200);
+    expect(svc.rehearsalRunning).toBe(true);
+    svc.rehearsalStop('mine');
+    expect((await running).status).toBe('aborted');
+    svc.close();
   });
 
   it('runs one at a time, and a stop ends the one that runs', async () => {
