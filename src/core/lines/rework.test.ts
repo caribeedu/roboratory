@@ -49,6 +49,27 @@ describe('Rework', () => {
     });
   });
 
+  describe('when a piece after the checker has only a plain belt from it', () => {
+    // the forward belt is shorter than the return belt, so without a rule the piece would start on a box that is about to be replaced
+    const guarded = () => buildFactory(
+      line(`  - { id: dev, machine: dev, needs: ["@intake", { from: qa, when: "verdict == 'fail'", back: true, laps: 2 }] }
+  - { id: qa, machine: qa, needs: [dev] }
+  - { id: after, machine: dev, needs: [qa] }`, 'pallet: { needs: [after] }'),
+      { dev, qa: checker(['fail', 'pass']) },
+    );
+
+    it('does not start it after a fail verdict, and starts it once on the pass that follows', async () => {
+      const { f } = guarded();
+      const e = startEngine(f);
+      const id = await e.run(LINE, {});
+      await whenDone(e);
+
+      const order = e.runEvents(id).filter((x) => x.type === 'rework' || (x.type === 'piece.start' && x.piece === 'after')).map((x) => x.type);
+      expect(order).toEqual(['rework', 'piece.start']);
+      expect(eventsOf(e, id, 'piece.stale')).toEqual([]);
+    });
+  });
+
   describe('when two checkers send the same piece back', () => {
     const twoCheckers = (slow = false) => buildFactory(
       line(`  - { id: t, machine: dev, needs: ["@intake", { from: a, when: "verdict == 'fail'", back: true, laps: 3 }, { from: b, when: "verdict == 'fail'", back: true, laps: 3 }] }

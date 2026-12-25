@@ -551,3 +551,14 @@ A rework drops the arrivals and skips that the last lap left downstream (D15).
 **Why:** a real run costs real money and only a real run found the defects of the first one: an ambiguous role, a command the list did not cover, a wrong plan. The rehearsal finds the first two for cents, and the metrics (D47) say whether the third is getting better.
 
 **Related:** D4 and D5 (the factory is the files, and the app never writes its git), D8 (headless machines), D28 (the simulated agent), D30 (verbs), D41 (build mode and its draft), D43 (the engine and its calls), D44 (requests and the lists), D46 (the formats), D47.
+
+# Corrections after v0.10
+
+## D49. What follows a checker waits for the verdict that is not sent back
+**Decision:** when a checker's box goes back along a return belt, the belts that leave it forward are not taken for that box. The pieces after it do not start; they wait for the box that the checker sends after the rework, the same as the skips already did (D15).
+
+**Alternatives:** a forward belt taken at once, with the stale rule dropping the result later (what the engine did: the forward belt is shorter than the return belt, so the piece started, spent an agent run, and its result was dropped); delaying the forward belt by a fixed time (a guess that fails on a slow machine).
+
+**Why:** the architecture already says a piece does not start while something upstream of it is pending. The stale rule stays as the guard for the cases a belt cannot know, but each failed verdict no longer costs a run that is thrown away.
+
+**Related:** D15.
