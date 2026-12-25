@@ -193,7 +193,7 @@ export function App() {
             : (
               <div className="build-bar" role="toolbar" aria-label="Build mode">
                 <span className="build-badge">Building</span>
-                <span className="small">{build.changes.length} change{build.changes.length === 1 ? '' : 's'}{build.issues.length ? <> · <b className="err">{build.issues.length} problem{build.issues.length === 1 ? '' : 's'}</b></> : null}</span>
+                <span className="small">{build.changes.length} change{build.changes.length === 1 ? '' : 's'}{build.issues.some((i) => !i.warning) ? <> · <b className="err">{build.issues.filter((i) => !i.warning).length} problem{build.issues.filter((i) => !i.warning).length === 1 ? '' : 's'}</b></> : null}{build.issues.some((i) => i.warning) ? <> · {build.issues.filter((i) => i.warning).length} warning{build.issues.filter((i) => i.warning).length === 1 ? '' : 's'}</> : null}</span>
                 <button className="mini" disabled={!build.canUndo} onClick={() => undoRedo(false)} title="Undo (⌘Z)">↶</button>
                 <button className="mini" disabled={!build.canRedo} onClick={() => undoRedo(true)} title="Redo (⇧⌘Z)">↷</button>
                 <button className="mini" onClick={() => { setSelection(null); setPanel({ kind: 'factory' }); }}>⚙ Factory</button>

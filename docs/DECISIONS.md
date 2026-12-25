@@ -551,3 +551,12 @@ A rework drops the arrivals and skips that the last lap left downstream (D15).
 **Why:** a real run costs real money and only a real run found the defects of the first one: an ambiguous role, a command the list did not cover, a wrong plan. The rehearsal finds the first two for cents, and the metrics (D47) say whether the third is getting better.
 
 **Related:** D4 and D5 (the factory is the files, and the app never writes its git), D8 (headless machines), D28 (the simulated agent), D30 (verbs), D41 (build mode and its draft), D43 (the engine and its calls), D44 (requests and the lists), D46 (the formats), D47.
+
+## D50. The checks can warn, and a warning does not stop a save
+**Decision:** the checks before saving (D41) have a second kind of finding, a warning. It is listed in the save dialog, in the piece's panel and in the count of the build bar, apart from the problems, and it never blocks a save. The first warning is an input of the intake that no contract carries on: the machine that first receives the box answers under its contract, so an input reaches the machines after it only through a field of that contract (or a rule that reads it). The rehearsal reports the same thing as a note on the intake.
+
+**Alternatives:** a problem that blocks the save (a line that works as designed would stop saving; an input may be there for the first machine alone); no check (the human who types the input sees no effect and nothing says why).
+
+**Why:** the behavior is the design (the box and the machines' folders are what carries information forward, D9), but the gap is silent. A warning says it once, where the line is built, without changing what a line may be.
+
+**Related:** D9, D41, D48.

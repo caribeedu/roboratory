@@ -50,6 +50,14 @@ describe('A rehearsal in simulation', () => {
     expect(fs.existsSync(copy.folder)).toBe(false);
   });
 
+  it('notes an input of the intake that no contract carries, before anything runs', async () => {
+    const yaml = line('  - { id: a, machine: a }').replace('intake: { kind: manual }', 'intake: { kind: manual, inputs: [{ name: note }] }');
+    const b = buildFactory(yaml, { a: strictMachine({ output: { ok: true } }) });
+    const { report } = await rehearse(b.root);
+    expect(find(report, 'input-not-carried')).toMatchObject({ class: 'note', pieceId: '@intake', message: expect.stringContaining('The input "note" is not a field of the contract of "A"') });
+    expect(report.findings.filter((x) => x.class === 'defect')).toEqual([]);
+  });
+
   it('writes the report where the factory keeps its runtime files, with the run of the copy beside it', async () => {
     const b = buildFactory(wire, { dev: simMachine(), qa: checker(['pass']) });
     const { report } = await rehearse(b.root);

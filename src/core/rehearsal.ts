@@ -8,6 +8,7 @@ import { evaluate } from '../shared/expr';
 import type { FactoryDef, Finding, LineDef, MachineDef, RehearsalPlan, RehearsalProgress, RehearsalReport, RehearsalRequest } from '../shared/types';
 import type { PermissionAccess } from './agents';
 import type { Draft } from './build/draft';
+import { unreadInputs } from './build/checks';
 import { Engine, RUNS_DIR } from './engine';
 import { loadFactory } from './factory';
 import { git } from './git';
@@ -62,12 +63,12 @@ export async function prepareCopy(source: RehearsalSource, lineId: string): Prom
 
 // ---------- what a rehearsal changes in the factory it is given ----------
 
-const sample = (k: string, s: { enum?: unknown[]; type?: string; pattern?: string }): unknown =>
-  s.enum ? s.enum[0] : s.type === 'array' ? [] : s.type === 'boolean' ? true : s.type === 'integer' || s.type === 'number' ? 1 : s.type === 'object' ? {} : s.pattern ? 'https://github.com/acme-corp/demo/pull/1' : `${k} (simulated)`;
+const sample = (k: string, s: { enum?: unknown[]; const?: unknown; type?: string; pattern?: string }): unknown =>
+  s.const !== undefined ? s.const : s.enum ? s.enum[0] : s.type === 'array' ? [] : s.type === 'boolean' ? true : s.type === 'integer' || s.type === 'number' ? 1 : s.type === 'object' ? {} : s.pattern ? 'https://github.com/acme-corp/demo/pull/1' : `${k} (simulated)`;
 
 /** The simulated agent in place of a machine's own: answers shaped by its contract, and a checker that sends the work back once. */
 function simulate(m: MachineDef) {
-  const props = ((m.contract.properties ?? {}) as Record<string, { enum?: unknown[]; type?: string; pattern?: string }>);
+  const props = ((m.contract.properties ?? {}) as Record<string, { enum?: unknown[]; const?: unknown; type?: string; pattern?: string }>);
   // a field is there if the contract describes it or requires it
   const keys = [...new Set([...Object.keys(props), ...(Array.isArray(m.contract.required) ? m.contract.required.map(String) : [])])];
   const out = Object.fromEntries(keys.map((k) => [k, sample(k, props[k] ?? {})]));
@@ -140,6 +141,8 @@ function findingsOf(f: FactoryDef, line: LineDef, events: Event[], status: Rehea
   };
   const machineOf = (piece: string) => line.model.pieces.find((p) => p.id === piece)?.machine ?? piece;
   const outward = (piece: string) => line.model.machines[machineOf(piece)]?.outward ?? [];
+  // what the line's wiring leaves out is known before it runs, and the run does not show it
+  for (const u of unreadInputs(line.model)) add({ class: 'note', kind: 'input-not-carried', pieceId: '@intake', message: `The input "${u.input}" is not a field of the contract of ${u.receivers.map((r) => `"${r.label}"`).join(' or ')}, and no rule reads it, so no machine after the first sees it.`, where: `the contract of ${u.receivers.map((r) => r.label).join(' or ')}, or drop the input` });
   for (const e of events) {
     const v = e.piece ? version.get(e.piece) ?? undefined : undefined;
     switch (e.type) {

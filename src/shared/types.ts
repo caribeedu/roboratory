@@ -412,7 +412,7 @@ export interface RehearsalPlan {
   reference?: { runs: number; medianUsd: number };
 }
 
-export type FindingKind = 'fire' | 'contract' | 'blocked' | 'rework-exhausted' | 'uncovered-command' | 'forbidden-command' | 'ceiling' | 'timeout' | 'question' | 'gate' | 'outward' | 'rework';
+export type FindingKind = 'fire' | 'contract' | 'blocked' | 'rework-exhausted' | 'uncovered-command' | 'forbidden-command' | 'ceiling' | 'timeout' | 'question' | 'gate' | 'outward' | 'rework' | 'input-not-carried';
 
 /** Something a rehearsal found. A defect is a fault of the factory; a note is something to know. */
 export interface Finding {

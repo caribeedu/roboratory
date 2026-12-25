@@ -58,6 +58,15 @@ describe('build sessions', () => {
     expect(() => svc.buildSave()).toThrow(/Fix the 2 problems/);
   });
 
+  it('lists an input no contract carries as a warning, and still saves', () => {
+    const { svc } = open();
+    svc.buildStart('incidents');
+    const v = svc.buildApply({ op: 'setIntake', lineId: LINE, inputs: [{ name: 'alert', label: 'Alert', required: true }, { name: 'region', label: 'Region' }] });
+    expect(v.issues).toEqual([expect.objectContaining({ kind: 'input', warning: true, pieceId: '@intake', message: expect.stringContaining('The input "region"') })]);
+    expect(v.blocked).toEqual([]);
+    expect(() => svc.buildSave()).not.toThrow();
+  });
+
   it('blocks saving and dispatching for a line with a run in progress, and not for other lines', async () => {
     const { svc } = open();
     await svc.run(LINE, { alert: 'ALT-1' });

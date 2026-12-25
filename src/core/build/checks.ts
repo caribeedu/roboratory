@@ -6,7 +6,9 @@ import { GOAL_MAX, type FactoryDef, type LineModel, type VerbName } from '../../
 import { beltFields, fieldsAt, hasField } from './fields';
 
 export interface Issue {
-  kind: 'load' | 'reach' | 'rule' | 'route' | 'policy';
+  kind: 'load' | 'reach' | 'rule' | 'route' | 'policy' | 'input';
+  /** a warning does not stop a save */
+  warning?: boolean;
   message: string;
   /** model folder the issue is in; the UI marks every line built from it */
   model?: string;
@@ -17,11 +19,40 @@ export interface Issue {
 /** Fields the engine itself adds to boxes: rework feedback and your answer to a question. */
 const ENGINE_FIELDS = new Set(['feedback', 'human_answer']);
 
+/**
+ * The inputs of the intake that no contract carries on: a machine answers under its contract, so an input reaches the machines after
+ * the first only through a field of it. An input that a rule or a belt reads is used. Gates and signals pass the box on, so the first
+ * machines after them are the ones that count.
+ */
+export function unreadInputs(m: LineModel): { input: string; receivers: { id: string; label: string }[] }[] {
+  const receivers: LineModel['pieces'] = [];
+  const seen = new Set<string>(['@intake']); const stack = ['@intake'];
+  while (stack.length) {
+    const id = stack.pop()!;
+    for (const q of m.pieces.filter((x) => x.needs.some((n) => n.from === id && !n.back))) {
+      if (seen.has(q.id)) continue;
+      seen.add(q.id);
+      if (q.kind === 'machine') receivers.push(q); else if (q.kind === 'gate' || q.kind === 'signal') stack.push(q.id);
+    }
+  }
+  if (!receivers.length) return [];
+  const read = new Set<string>();
+  const readRule = (src?: string) => { if (!src) return; try { for (const f of ruleFields(src)) read.add(f.path[0]); } catch { /* the loader reports it */ } };
+  for (const p of m.pieces) { readRule(p.rule); for (const n of p.needs) readRule(n.when); }
+  return m.intake.inputs
+    .filter((i) => !read.has(i.name) && !receivers.some((r) => hasField(fieldsAt(m, r.id), [i.name])))
+    .map((i) => ({ input: i.name, receivers: receivers.map((r) => ({ id: r.id, label: r.label })) }));
+}
+
 function checkModel(m: LineModel): Issue[] {
   const out: Issue[] = [];
   const add = (kind: Issue['kind'], message: string, pieceId?: string) => out.push({ kind, message, model: m.dir, pieceId });
   const fwdOut = (id: string) => m.pieces.filter((q) => q.needs.some((n) => n.from === id && !n.back));
   const label = (id: string) => m.pieces.find((p) => p.id === id)?.label ?? id;
+
+  for (const u of unreadInputs(m)) {
+    out.push({ kind: 'input', warning: true, model: m.dir, pieceId: '@intake', message: `The input "${u.input}" is not a field of the contract of ${u.receivers.map((r) => `"${r.label}"`).join(' or ')}, and no rule reads it, so no machine after the first sees it.` });
+  }
 
   // reachability, both ways
   const reached = new Set(['@intake']); const stack = ['@intake'];

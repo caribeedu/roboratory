@@ -41,6 +41,48 @@ pallet:
 const lineOf = (d: Draft) => d.read(path.join(d.root, 'sectors/s/models/m/line.yaml'));
 const issues = (d: Draft) => checkFactory(d.load()).map((i) => i.message);
 
+describe('the intake inputs that no contract carries', () => {
+  const withInput = (props: string, extra = '') => new Draft(factory(`schema_version: 1
+intake: { kind: manual, inputs: [{ name: note }] }
+pieces:
+  - id: build
+    machine: build${extra}
+pallet:
+  needs: [build]
+`, { build: machine(props) }));
+  const warnings = (d: Draft) => checkFactory(d.load()).filter((i) => i.warning);
+
+  it('warns, without stopping a save, when the first machine has no field for an input', () => {
+    const w = warnings(withInput('{"ok":{"type":"boolean"}}'));
+    expect(w).toEqual([expect.objectContaining({ kind: 'input', pieceId: '@intake', message: expect.stringContaining('The input "note" is not a field of the contract of "Build"') })]);
+    expect(checkFactory(withInput('{"ok":{"type":"boolean"}}').load()).filter((i) => !i.warning)).toEqual([]);
+  });
+
+  it('says nothing when the contract has the field, or has no declared fields at all', () => {
+    expect(warnings(withInput('{"note":{"type":"string"}}'))).toEqual([]);
+    const open = new Draft(factory('schema_version: 1\nintake: { kind: manual, inputs: [{ name: note }] }\npieces:\n  - id: build\n    machine: build\npallet:\n  needs: [build]\n', { build: { ...machine(), 'contract.json': '{"type":"object"}' } }));
+    expect(warnings(open)).toEqual([]);
+  });
+
+  it('counts an input that a rule reads as used', () => {
+    const d = new Draft(factory(`schema_version: 1
+intake: { kind: manual, inputs: [{ name: note }] }
+pieces:
+  - id: ask
+    gate: { rule: "note != ''" }
+    needs: ["@intake"]
+  - id: build
+    machine: build
+    needs: [ask]
+pallet:
+  needs: [build]
+`, { build: machine('{"ok":{"type":"boolean"}}') }));
+    expect(warnings(d)).toEqual([]);
+    // the first machine behind the gate does not have it, and the rule is what reads it
+    expect(checkFactory(d.load()).filter((i) => i.kind === 'input')).toEqual([]);
+  });
+});
+
 describe('build-mode edits', () => {
   it('starts clean on a valid factory and on the demo', () => {
     expect(issues(new Draft(factory(LINE, { build: machine(), check: machine() })))).toEqual([]);

@@ -365,7 +365,7 @@ export function Floor(props: FloorProps) {
   // ---------- labels (DOM, crisp at any zoom) ----------
   const sel = props.selection;
   const b = props.build;
-  const broken = (lineId: string, pieceId: string) => b?.issues.filter((i) => i.pieceId === pieceId && i.lineIds.includes(lineId)) ?? [];
+  const broken = (lineId: string, pieceId: string) => b?.issues.filter((i) => !i.warning && i.pieceId === pieceId && i.lineIds.includes(lineId)) ?? [];
   const openSlot = (e: React.MouseEvent, lineId: string, at: Slot) => {
     const r = host.current!.getBoundingClientRect();
     // keep the menu inside the floor: flip it left or up near an edge
