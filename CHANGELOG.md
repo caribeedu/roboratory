@@ -19,12 +19,13 @@ You can now see how each piece of a line behaves over its runs, and try a line b
 - **`outward:` in `machine.yaml`.** Commands and tools that act outside the factory; the rehearsal refuses the commands and takes the tools away. A machine's version does not include it.
 - **A cost ceiling.** `--max-cost` (US$ 1.00 by default): once an engine has spent it, no new step starts and the running ones finish. A real rehearsal is refused without one.
 - **Folders it cannot replace.** The `dirs` of a machine are listed in what will run, since the copy does not stand in for them.
-- **A rehearsal ends with whoever asked.** Stop, Ctrl-C in the command, leaving build mode, a closed connection or a closed factory end it; only the connection that started it ends it, and no retry of a step starts after that or after the ceiling. A real rehearsal of a line whose repository is not a git repository is an error; the simulation goes on without it.
+- **A rehearsal ends with whoever asked.** Stop, Ctrl-C in the command, leaving build mode, a closed connection or a closed factory end it; only the connection that started it ends it, a Stop in the window ends only the rehearsal that window started, and no retry of a step starts after that or after the ceiling. A real rehearsal of a line whose repository is not a git repository is an error; the simulation goes on without it.
 - **The copy cannot push.** The cloned repository has no `origin`, so a machine allowed to `git push` cannot reach the real one.
 - **`rehearse` is a verb:** audited, never automatic and not proposable by a manager.
 
 ### Fixed
 - **On Windows, Claude Code's PowerShell tool walked around the engine's list.** A machine whose commands the engine decides is no longer given that tool, so every shell command goes through Bash and is read by the engine (D44).
+- **Dependencies with known advisories are updated.** Electron, the build and test tools, and the libraries that read the factory's files (`ajv`, `yaml`).
 
 ### Tests
 - **The suite covers the new areas at each layer:** the calculation and the command (`stats`), the rehearsal in the engine and through the process, the dialog, and two end-to-end specs (`metrics`, `rehearsal`).
