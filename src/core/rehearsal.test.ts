@@ -50,6 +50,18 @@ describe('A rehearsal in simulation', () => {
     expect(fs.existsSync(copy.folder)).toBe(false);
   });
 
+  it('does not run a piece after the checker on the box that the checker sent back', async () => {
+    const after = line(
+      `  - { id: dev, machine: dev, needs: ["@intake", { from: qa, when: "verdict == 'fail'", back: true, laps: 3 }] }\n  - { id: qa, machine: qa, needs: [dev] }\n  - { id: after, machine: dev, needs: [qa] }`,
+      'pallet: { needs: [after] }',
+    );
+    const b = buildFactory(after, { dev: simMachine(), qa: checker(['pass']) });
+    const { report } = await rehearse(b.root);
+    // the simulated checker sends the work back once; the piece after it runs once, on the box that passed
+    expect(report.pieces.find((x) => x.pieceId === 'after')).toMatchObject({ attempts: 1 });
+    expect(report.pieces.find((x) => x.pieceId === 'dev')).toMatchObject({ attempts: 2 });
+  });
+
   it('writes the report where the factory keeps its runtime files, with the run of the copy beside it', async () => {
     const b = buildFactory(wire, { dev: simMachine(), qa: checker(['pass']) });
     const { report } = await rehearse(b.root);

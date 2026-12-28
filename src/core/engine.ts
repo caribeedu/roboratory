@@ -416,6 +416,8 @@ export class Engine extends EventEmitter {
     const sentBack = outs.some((o) => o.back && o.ok);
     for (const { to, when, back, ok } of outs) {
       if (back && !ok) continue; // a return belt not taken changes nothing
+      // the box that goes back replaces this piece's output, so what follows waits for the verdict that comes after the rework
+      if (!back && ok && sentBack) continue;
       if (ok || !sentBack) this.record(run, { type: 'edge', from: pieceId, to: to.id, taken: ok, back });
       if (!ok) {
         this.log({ level: 'sector', sectorId: run.line.sectorId, lineId: run.line.id, pieceId, runId: run.summary.id, kind: 'info', text: `${p.def.label}: "${when}" is false, skipping ${to.label}` });
