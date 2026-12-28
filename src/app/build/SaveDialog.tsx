@@ -21,7 +21,7 @@ export function SaveDialog({ view, reason, onSave, onDiscard, onClose }: {
         {reason && <p className="muted">{reason}</p>}
         {view.affected.length > 0 && <p className="small">Changes <b>{view.affected.map((a) => a.name).join(', ')}</b>{view.affected.some((a) => a.sectorId !== view.sectorId) ? ', including lines in other sectors' : ''}.</p>}
         {view.blocked.length > 0 && <div className="blocked">{view.blocked.map((b, i) => <p key={i}>{b}</p>)}</div>}
-        {view.issues.length > 0 && <ul className="issues">{view.issues.map((i, k) => <li key={k}>{i.message}</li>)}</ul>}
+        {view.issues.length > 0 && <ul className="issues">{view.issues.map((i, k) => <li key={k}>{i.warning && <b>Warning: </b>}{i.message}</li>)}</ul>}
         {conflicts.length > 0 && (
           <div className="conflicts">
             <p><b>Changed on disk during this session.</b> Choose which version to keep for each file.</p>

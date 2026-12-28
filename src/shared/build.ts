@@ -59,7 +59,9 @@ export type BuildOp =
   | { op: 'batch'; ops: BuildOp[] };
 
 export interface BuildIssue {
-  kind: 'load' | 'reach' | 'rule' | 'route' | 'policy';
+  kind: 'load' | 'reach' | 'rule' | 'route' | 'policy' | 'input';
+  /** a warning does not stop a save */
+  warning?: boolean;
   message: string;
   /** lines the issue marks on the Floor */
   lineIds: string[];

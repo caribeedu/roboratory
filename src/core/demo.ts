@@ -153,7 +153,7 @@ sim:
 
   const correlator = machine(
     'You correlate an alert with recent signals: error rate, deploys, traces.\n',
-    { type: 'object', required: ['service', 'error_rate'], properties: { service: { type: 'string' }, error_rate: { type: 'number' }, baseline: { type: 'number' }, deploys_in_window: { type: 'array' } } },
+    { type: 'object', required: ['service', 'error_rate'], properties: { alert: { type: 'string' }, service: { type: 'string' }, error_rate: { type: 'number' }, baseline: { type: 'number' }, deploys_in_window: { type: 'array' } } },
     `schema_version: 1
 agent: sim
 read_only: true
@@ -166,6 +166,7 @@ sim:
     - "▸ git log --since=2h"
     - "◂ 1 deploy: v4.17.3"
   output:
+    alert: "{{box.alert}}"
     service: "{{params.service}}"
     error_rate: 14.2
     baseline: 0.4

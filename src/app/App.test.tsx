@@ -217,6 +217,14 @@ describe('Build mode', () => {
     expect(screen.getByText('1 problem')).toBeInTheDocument();
   });
 
+  it('counts a warning apart from the problems, since it does not stop a save', async () => {
+    const view = buildView({ changes: [{ path: 'a.yaml', status: 'changed' }], issues: [{ kind: 'rule', message: 'A belt has no rule.', lineIds: [LINE_ID] }, { kind: 'input', warning: true, message: 'The input "note" reaches no contract.', lineIds: [LINE_ID] }] });
+    const user = await open(start(view));
+    await user.click(await screen.findByRole('button', { name: 'Build' }));
+    expect(await screen.findByText('1 problem')).toBeInTheDocument();
+    expect(screen.getByText(/1 warning/)).toBeInTheDocument();
+  });
+
   it('asks to save or discard before it leaves, when the draft has changes', async () => {
     const user = await open(start(buildView({ changes: [{ path: 'a.yaml', status: 'changed', before: 'a: 1\n', after: 'a: 2\n' }] })));
     await user.click(await screen.findByRole('button', { name: 'Build' }));

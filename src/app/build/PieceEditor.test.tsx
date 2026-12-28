@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PieceEditor } from './PieceEditor';
 import { buildView, installBridge, LINE_ID, makeFactory, settle } from '../../test/ui';
-import type { BuildOp } from '../../shared/build';
+import type { BuildIssue, BuildOp } from '../../shared/build';
 import type { Snapshot } from '../../shared/types';
 
 type Factory = NonNullable<Snapshot['factory']>;
@@ -16,7 +16,7 @@ interface Options {
   servers?: string[] | null;
   library?: string[];
   fields?: { path: string; type?: string; description?: string }[];
-  issues?: { kind: 'rule'; message: string; lineIds: string[]; pieceId?: string }[];
+  issues?: BuildIssue[];
   roles?: { path: string; machines: string[]; lines: number }[];
   live?: boolean;
 }
@@ -110,6 +110,12 @@ describe('Any piece', () => {
     await edit('launch', { issues: [{ kind: 'rule', message: 'Launch can send revise, but no belt takes it.', lineIds: [LINE_ID], pieceId: 'launch' }, { kind: 'rule', message: 'Something about build.', lineIds: [LINE_ID], pieceId: 'build' }] });
     const problems = screen.getByRole('list', { name: 'Problems' });
     expect(within(problems).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Launch can send revise, but no belt takes it.']);
+  });
+
+  it('tells a warning from a problem in the list of the piece', async () => {
+    await edit('launch', { issues: [{ kind: 'input', warning: true, message: 'The input "note" reaches no contract.', lineIds: [LINE_ID], pieceId: 'launch' }] });
+    const problems = screen.getByRole('list', { name: 'Problems' });
+    expect(within(problems).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Warning: The input "note" reaches no contract.']);
   });
 
   it('opens the live panel of the piece when it exists on disk', async () => {

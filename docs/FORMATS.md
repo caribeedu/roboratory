@@ -62,7 +62,7 @@ A line model: where work enters, the pieces a box passes through, and where it e
 | `intake` | mapping | Where work enters. |
 | `intake.kind` | `manual`, `timer`, `webhook`, `chat` | Only manual intakes start runs today. |
 | `intake.label` | string | |
-| `intake.inputs` | list | The fields a work order asks for: a name, or a mapping with `name`, `label`, `required`, `placeholder`, `multiline`. |
+| `intake.inputs` | list | The fields a work order asks for: a name, or a mapping with `name`, `label`, `required`, `placeholder`, `multiline`. An input reaches a machine only if every contract on the way carries it as a field (or a rule reads it); build mode and the rehearsal warn when none does (D50). |
 | `pieces` | list | The machines, signals and gates. |
 | `pallet` | mapping | Where finished work lands: `label`, and `needs` (default: the last piece). |
 

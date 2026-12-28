@@ -33,7 +33,7 @@ export function PieceEditor({ view, line, piece, op, onConnect, onClose, onLive 
       <div className="insp-body">
         {(() => {
           const mine = view.issues.filter((i) => i.pieceId === piece.id && i.lineIds.includes(line.id));
-          return mine.length ? <ul className="issue-list" aria-label="Problems">{mine.map((i, k) => <li key={k}>{i.message}</li>)}</ul> : null;
+          return mine.length ? <ul className="issue-list" aria-label="Problems">{mine.map((i, k) => <li key={k}>{i.warning && <b>Warning: </b>}{i.message}</li>)}</ul> : null;
         })()}
         <PieceRehearsal lineId={line.id} pieceId={piece.id} label={(id) => labelOf(line, id)} op={op} />
         {onLive && <button className="link small live-link" onClick={onLive}>Open the live panel (runs, gates, dispatch)</button>}

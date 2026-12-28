@@ -127,10 +127,11 @@ export class BuildSession {
     const f = this.draft.load();
     const affected = this.affected(live, f);
     const linesOf = (model?: string) => (model ? f.sectors.flatMap((s) => s.lines).filter((l) => l.model.dir === model).map((l) => l.id) : []);
-    const issues: BuildIssue[] = checkFactory(f).map((i) => ({ kind: i.kind, message: i.message, pieceId: i.pieceId, lineIds: linesOf(i.model) }));
+    const issues: BuildIssue[] = checkFactory(f).map((i) => ({ kind: i.kind, ...(i.warning ? { warning: true } : {}), message: i.message, pieceId: i.pieceId, lineIds: linesOf(i.model) }));
     const busy = affected.filter((l) => running.has(l.id));
     const blocked: string[] = [];
-    if (issues.length) blocked.push(`Fix ${issues.length === 1 ? 'the problem' : `the ${issues.length} problems`} listed first.`);
+    const problems = issues.filter((i) => !i.warning);
+    if (problems.length) blocked.push(`Fix ${problems.length === 1 ? 'the problem' : `the ${problems.length} problems`} listed first.`);
     if (busy.length) blocked.push(`Wait for the run in progress on ${busy.map((l) => l.name).join(', ')}, or stop it.`);
     const roles = new Map<string, { machines: Set<string>; lines: Set<string> }>();
     for (const l of f.sectors.flatMap((x) => x.lines)) for (const m of Object.values(l.model.machines)) {
